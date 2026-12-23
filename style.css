@@ -39,34 +39,35 @@ figcaption .btn{padding:8px 16px;font-size:.9rem}
 #album:not(:empty)+#empty{display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}#snow{display:none}}
 
-/* ---------- scrolling story ---------- */
-html{scroll-behavior:smooth}
-h2{font:700 2.2rem/1.4 "Aref Ruqaa",serif;color:#ffd98a;margin:0 0 8px;text-align:center}
-.hero{position:relative;min-height:calc(100svh - 28px);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
-.hero h1{font-size:clamp(4.5rem,22vw,8rem);position:relative}
-.hero p{font-size:1.25rem;position:relative}
-a.btn{display:inline-block;text-decoration:none;position:relative}
-.star{position:absolute;width:min(130vw,640px);color:#ffd98a;opacity:.16;animation:spin 80s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-.lanterns{position:absolute;top:0;inset-inline:0;display:flex;justify-content:space-around}
-.lantern{width:52px;filter:drop-shadow(0 0 16px #ffb347);transform-origin:top center;animation:swing 4s ease-in-out infinite alternate}
-.lantern:nth-child(2){width:36px;animation-delay:-1.5s}
-.lantern:nth-child(3){animation-delay:-2.7s}
-@keyframes swing{from{transform:rotate(5deg)}to{transform:rotate(-5deg)}}
-.down{position:absolute;bottom:12px;font-size:2.6rem;color:#ffd98a;text-decoration:none;animation:bob 1.6s ease-in-out infinite alternate}
-@keyframes bob{to{transform:translateY(-10px)}}
-#words{max-width:520px;margin:auto;padding:32px 20px;display:grid;gap:56px}
-.verse{text-align:center;padding:32px 22px;border-radius:120px 120px 24px 24px;background:#fff4e014;border:1px solid #ffd98a55}
-.verse p{font-size:1.2rem;line-height:2;margin:0}
-.mini{width:56px;color:#ffd98a}
-.count{text-align:center;padding:48px 16px}
-#countdown{display:flex;justify-content:center;gap:10px}
-#countdown div{min-width:70px;padding:12px 6px;border-radius:16px;background:#fff8ea;color:#4a1220}
-#countdown b{display:block;font-size:1.8rem}
-.title{margin:32px 0 20px}
-footer{text-align:center;padding:64px 16px;font:700 1.5rem "Aref Ruqaa",serif}
-.reveal{transition:opacity .9s,transform .9s}
-.reveal.hidden{opacity:0;transform:translateY(40px)}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{transition:none}}
-.credit{margin-top:40px;display:flex;flex-direction:column;align-items:center;gap:4px;font:400 1rem Tajawal,system-ui,sans-serif;opacity:.95}
+body{display:flex;flex-direction:column}
+main{width:100%;max-width:560px}
+h1{font-size:4rem;text-align:center;margin:12px 0}
+footer{margin-top:auto;text-align:center;padding:32px 16px}
+.credit{display:flex;flex-direction:column;align-items:center;gap:4px}
 .credit strong{font:700 1.5rem "Aref Ruqaa",serif;color:#ffd98a}
+.link{background:none;border:0;color:inherit;opacity:.6;font:inherit;text-decoration:underline;cursor:pointer;margin-top:20px}
+dialog{width:min(92vw,360px);border:1px solid #ffd98a55;border-radius:20px;background:#3a1420;color:#fff4e0;text-align:center}
+dialog::backdrop{background:#000a}
+dialog input[type=password],#editText{display:block;width:100%;padding:12px;border:0;border-radius:12px;font:inherit;text-align:center}
+dialog input[type=file]{position:static;opacity:1;width:100%;height:auto;margin:8px 0 12px}
+figcaption{flex-wrap:wrap}
+
+header{position:relative;text-align:center;padding:64px 16px 24px;overflow:hidden}
+header h1,header p{position:relative;margin:0}
+.star{top:-20px;left:calc(50% - 170px);width:340px}
+.lantern{width:44px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;margin-bottom:18px;border-radius:99px;background:#0004;border:1px solid #ffd98a66}
+.tabs button{border:0;border-radius:99px;padding:12px;background:none;color:inherit;font:700 1.05rem Tajawal,system-ui,sans-serif;cursor:pointer}
+.tabs button[aria-pressed=true]{background:#ffd98a;color:#4a1220}
+.field{margin-bottom:18px}
+#more{display:block;margin:24px auto}
+#more[hidden]{display:none}
+dialog{border-radius:120px 120px 24px 24px;padding:36px 20px 20px;background:radial-gradient(circle at 50% 0,#8c2a2a,#4a1220 70%);border:2px solid #ffd98a}
+dialog input[type=password],#editText{background:#fff8ea;color:#3b1a14}
+.star{position:absolute;color:#ffd98a;opacity:.18;animation:spin 80s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lanterns{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:0 28px}
+.lantern{filter:drop-shadow(0 0 14px #ffb347);transform-origin:top center;animation:swing 4s ease-in-out infinite alternate}
+.lantern:last-child{animation-delay:-2s}
+@keyframes swing{from{transform:rotate(5deg)}to{transform:rotate(-5deg)}}
+h2{font:700 2rem "Aref Ruqaa",serif;color:#ffd98a;margin:0 0 12px}

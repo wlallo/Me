@@ -8,34 +8,28 @@
 <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
-<body id="top">
+<body>
 <canvas id="snow" aria-hidden="true"></canvas>
 <div class="lights" aria-hidden="true"></div>
 
-<header class="hero">
-  <div class="lanterns"><svg class="lantern" viewBox="0 0 60 130" aria-hidden="true"><path d="M30 0V30" stroke="#e8b84b" stroke-width="2"/><path d="M18 42Q30 22 42 42Z" fill="#c9952f"/><path d="M16 42H44L52 75 40 108H20L8 75Z" fill="#ffcf7a" fill-opacity=".85" stroke="#c9952f" stroke-width="3"/><path d="M30 42V108M8 75H52" stroke="#c9952f" stroke-width="2"/><path d="M18 108H42L36 120H24Z" fill="#c9952f"/></svg><svg class="lantern" viewBox="0 0 60 130" aria-hidden="true"><path d="M30 0V30" stroke="#e8b84b" stroke-width="2"/><path d="M18 42Q30 22 42 42Z" fill="#c9952f"/><path d="M16 42H44L52 75 40 108H20L8 75Z" fill="#ffcf7a" fill-opacity=".85" stroke="#c9952f" stroke-width="3"/><path d="M30 42V108M8 75H52" stroke="#c9952f" stroke-width="2"/><path d="M18 108H42L36 120H24Z" fill="#c9952f"/></svg><svg class="lantern" viewBox="0 0 60 130" aria-hidden="true"><path d="M30 0V30" stroke="#e8b84b" stroke-width="2"/><path d="M18 42Q30 22 42 42Z" fill="#c9952f"/><path d="M16 42H44L52 75 40 108H20L8 75Z" fill="#ffcf7a" fill-opacity=".85" stroke="#c9952f" stroke-width="3"/><path d="M30 42V108M8 75H52" stroke="#c9952f" stroke-width="2"/><path d="M18 108H42L36 120H24Z" fill="#c9952f"/></svg></div>
-  <svg class="star" viewBox="-50 -50 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><rect x="-30" y="-30" width="60" height="60"/><rect x="-30" y="-30" width="60" height="60" transform="rotate(45)"/><circle r="22"/><circle r="46" stroke-dasharray="1 6"/></g></svg>
+<header>
+  <div class="lanterns"><svg class="lantern" viewBox="0 0 60 130" aria-hidden="true"><path d="M30 0V30" stroke="#e8b84b" stroke-width="2"/><path d="M18 42Q30 22 42 42Z" fill="#c9952f"/><path d="M16 42H44L52 75 40 108H20L8 75Z" fill="#ffcf7a" fill-opacity=".85" stroke="#c9952f" stroke-width="3"/><path d="M30 42V108M8 75H52" stroke="#c9952f" stroke-width="2"/><path d="M18 108H42L36 120H24Z" fill="#c9952f"/></svg><svg class="lantern" viewBox="0 0 60 130" aria-hidden="true"><path d="M30 0V30" stroke="#e8b84b" stroke-width="2"/><path d="M18 42Q30 22 42 42Z" fill="#c9952f"/><path d="M16 42H44L52 75 40 108H20L8 75Z" fill="#ffcf7a" fill-opacity=".85" stroke="#c9952f" stroke-width="3"/><path d="M30 42V108M8 75H52" stroke="#c9952f" stroke-width="2"/><path d="M18 108H42L36 120H24Z" fill="#c9952f"/></svg></div>
+  <svg class="star" viewBox="-50 -50 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1"><rect x="-30" y="-30" width="60" height="60"/><rect x="-30" y="-30" width="60" height="60" transform="rotate(45)"/><circle r="22"/><circle r="46" stroke-dasharray="1 6"/></g></svg>
   <h1>لمّتنا</h1>
-  <p>أهلاً بكم في دارٍ تعمرها المحبة</p>
-  <a class="btn primary" href="#studio">📷 صوّروا ذكراكم</a>
-  <a class="down" href="#words" aria-label="انزلوا للأسفل">⌄</a>
+  <p>شاركونا ذكرياتكم وتحدياتكم</p>
 </header>
 
-<section id="words">
-  <article class="verse reveal"><svg class="mini" viewBox="-50 -50 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><rect x="-30" y="-30" width="60" height="60"/><rect x="-30" y="-30" width="60" height="60" transform="rotate(45)"/><circle r="22"/><circle r="46" stroke-dasharray="1 6"/></g></svg><h2>المحبة نور</h2><p>إذا سكن القلب أضاء الوجوه، وإذا دخل الدار أدفأها.</p></article>
-  <article class="verse reveal"><svg class="mini" viewBox="-50 -50 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><rect x="-30" y="-30" width="60" height="60"/><rect x="-30" y="-30" width="60" height="60" transform="rotate(45)"/><circle r="22"/><circle r="46" stroke-dasharray="1 6"/></g></svg><h2>الصحبة</h2><p>رفقةٌ طيبة تختصر الطريق، وتجعل التعب خفيفاً.</p></article>
-  <article class="verse reveal"><svg class="mini" viewBox="-50 -50 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><rect x="-30" y="-30" width="60" height="60"/><rect x="-30" y="-30" width="60" height="60" transform="rotate(45)"/><circle r="22"/><circle r="46" stroke-dasharray="1 6"/></g></svg><h2>السكينة</h2><p>مجلسٌ فيه الأحبة، وقلبٌ ذاكر، ووجهٌ باسم.</p></article>
-  <article class="verse reveal"><svg class="mini" viewBox="-50 -50 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><rect x="-30" y="-30" width="60" height="60"/><rect x="-30" y="-30" width="60" height="60" transform="rotate(45)"/><circle r="22"/><circle r="46" stroke-dasharray="1 6"/></g></svg><h2>الدعاء</h2><p>اللهم أدم علينا نعمة الأحبة، ولا تفرّق لنا شملاً.</p></article>
-</section>
+<main>
+  <section class="panel">
+    <div class="tabs" role="group" aria-label="نوع المشاركة">
+      <button type="button" data-kind="memory" aria-pressed="true">📸 ذكرى</button>
+      <button type="button" data-kind="challenge" aria-pressed="false">🎯 تحدي</button>
+    </div>
 
-<section class="count reveal">
-  <h2>نستقبل عاماً جديداً</h2>
-  <div id="countdown" dir="rtl"></div>
-</section>
+    <label class="field"><span id="label"></span>
+      <input id="wish" type="text" maxlength="60">
+    </label>
 
-<main id="studio">
-  <h2 class="title reveal">احفظوا اللحظة</h2>
-  <section class="panel reveal">
     <fieldset id="frames">
       <legend>اختاروا الإطار</legend>
       <label><input type="radio" name="frame" value="wreath" checked><span>🌿 إكليل</span></label>
@@ -45,32 +39,53 @@
       <label><input type="radio" name="frame" value="gingerbread"><span>🍪 كعك العيد</span></label>
     </fieldset>
 
-    <label class="field">جملتكم الخاصة (اختياري)
-      <input id="wish" type="text" maxlength="60" placeholder="اتركوها فارغة ونختار لكم">
-    </label>
-
     <div class="actions">
       <label class="btn primary">📷 التقطوا صورة
         <input id="camera" type="file" accept="image/*" capture="environment">
       </label>
       <label class="btn">🖼️ من الألبوم
-        <input id="gallery" type="file" accept="image/*" multiple>
+        <input id="gallery" type="file" accept="image/*">
       </label>
     </div>
     <p id="status" role="status"></p>
-    <p class="note">صوركم تبقى على جهازكم ولا تُرفع لأي مكان.</p>
+    <p class="note">صورتكم تظهر لكل من يفتح الصفحة.</p>
   </section>
 
-  <section id="album" aria-label="ذكرياتنا"></section>
-  <p id="empty">أول ذكرى بتظهر هون ✨</p>
+  <section id="album" aria-label="حائط الذكريات" aria-live="polite"></section>
+  <p id="empty">أول صورة بتظهر هون ✨</p>
+  <button id="more" class="btn" type="button" hidden>المزيد</button>
 </main>
 
-<footer class="reveal">
-  <p>دامت قلوبنا عامرةً بالذكر والمحبة</p>
-  <a class="btn" href="#top">↑ من البداية</a>
+<footer>
   <div class="credit"><span dir="ltr">made with love by</span><strong>لجنة شباب عمّان</strong></div>
+  <button id="admin" class="link" type="button">المشرف</button>
 </footer>
 
+<dialog id="login">
+  <form method="dialog">
+    <h2>المشرف</h2>
+    <input id="pass" type="password" required aria-label="كلمة السر" placeholder="كلمة السر">
+    <div class="actions">
+      <button class="btn primary" value="ok">دخول</button>
+      <button class="btn" value="no" formnovalidate>إلغاء</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="editor">
+  <form method="dialog">
+    <h2>تعديل</h2>
+    <label class="field">النص<input id="editText" type="text" maxlength="60" required></label>
+    <label class="field">صورة جديدة (اختياري)<input id="editPhoto" type="file" accept="image/*"></label>
+    <div class="actions">
+      <button class="btn primary" value="ok">حفظ</button>
+      <button class="btn" value="no" formnovalidate>إلغاء</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

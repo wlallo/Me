@@ -147,12 +147,12 @@ function wrap(c, text, max) {
 }
 
 /* ---------- compose the whole card ---------- */
-async function makeCard(img, date, frame, wish) {
+async function makeCard(img, date, frame, wish, challenge) {
   await Promise.all([document.fonts.load('700 60px "Aref Ruqaa"', 'لمة'), document.fonts.load('700 36px Tajawal', 'لمة')]).catch(() => {});
   // The card grows or shrinks to match the photo: portrait, square or landscape.
   const x = 120, y = 150, w = 840;
   const h = Math.round(w * Math.min(1.5, Math.max(0.5, img.height / img.width)));
-  const H = y + h + 410, mid = W / 2, text = y + h + 180;
+  const H = y + h + 460, mid = W / 2, text = y + h + 230;
   const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H });
   const c = canvas.getContext('2d');
   const bg = c.createRadialGradient(mid, H / 2, 100, mid, H / 2, H * .7);
@@ -169,6 +169,11 @@ async function makeCard(img, date, frame, wish) {
   const year = date.getFullYear() + (date.getMonth() >= 6 ? 1 : 0);
   c.textAlign = 'center'; c.direction = 'rtl';
   c.fillStyle = '#9d2530'; c.font = '700 60px "Aref Ruqaa", serif';
+  if (challenge) {
+    c.fillStyle = '#2e6b43'; c.font = '700 34px Tajawal, sans-serif';
+    c.fillText('التحدي', mid, text - 85);
+    c.fillStyle = '#9d2530'; c.font = '700 60px "Aref Ruqaa", serif';
+  }
   const parts = wrap(c, wish, 900);
   parts.forEach((line, i) => c.fillText(line, mid, text - (parts.length - 1) * 25 + i * 80, 920));
   c.fillStyle = '#2e6b43'; c.font = '700 40px Tajawal, sans-serif';
@@ -180,47 +185,188 @@ async function makeCard(img, date, frame, wish) {
   return canvas;
 }
 
-/* ---------- page behaviour ---------- */
+/* ---------- shared wall (Supabase), set up in config.js ---------- */
+const online = Boolean(window.supabase && CONFIG.url && CONFIG.key);
+const sb = online ? supabase.createClient(CONFIG.url, CONFIG.key) : null;
+const PAGE = 12;
+let limit = PAGE, isAdmin = false, kind = 'memory', local = [];
+const shown = new Map();                                   // id -> { sig, figure }
+const check = ({ data, error }) => { if (error) throw error; return data; };
+const toJpeg = (canvas, q) => new Promise(done => canvas.toBlob(done, 'image/jpeg', q));
+
+async function shrink(file) {
+  const img = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const s = Math.min(1, 1200 / Math.max(img.width, img.height));
+  const canvas = Object.assign(document.createElement('canvas'), { width: img.width * s, height: img.height * s });
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+  img.close();
+  return toJpeg(canvas, .78);
+}
+
+async function upload(blob) {
+  const path = `${crypto.randomUUID()}.jpg`;
+  check(await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }));
+  return path;
+}
+
+async function photoOf(card) {
+  if (card.blob) return card.blob;
+  const res = await fetch(sb.storage.from('photos').getPublicUrl(card.path).data.publicUrl);
+  if (!res.ok) throw new Error('photo');
+  return res.blob();
+}
+
+async function list() {
+  if (!online) return local;
+  return check(await sb.from('cards').select('*').order('created_at', { ascending: false }).limit(limit));
+}
+
 function button(text, onClick) {
   const b = Object.assign(document.createElement('button'), { className: 'btn', textContent: text, type: 'button' });
   b.onclick = onClick;
   return b;
 }
 
-function addToAlbum(blob) {
-  const url = URL.createObjectURL(blob);
-  const file = new File([blob], `holiday-memory-${Date.now()}.jpg`, { type: 'image/jpeg' });
+async function draw(card) {
+  const img = await createImageBitmap(await photoOf(card));
+  const canvas = await makeCard(img, new Date(card.taken_at), card.frame, card.text, card.kind === 'challenge');
+  img.close();
+  const blob = await toJpeg(canvas, .9), url = URL.createObjectURL(blob);
+  const file = new File([blob], `lammatna-${card.id}.jpg`, { type: 'image/jpeg' });
   const figure = document.createElement('figure');
-  const img = Object.assign(new Image(), { src: url, alt: 'صورتكم في إطار دافئ مع التاريخ والوقت' });
+  const picture = Object.assign(new Image(), { src: url, alt: card.text });
   const bar = document.createElement('figcaption');
   bar.append(button('⬇️ حفظ', () => Object.assign(document.createElement('a'), { href: url, download: file.name }).click()));
   if (navigator.canShare?.({ files: [file] }))
     bar.append(button('💌 مشاركة', () => navigator.share({ files: [file] }).catch(() => {})));
-  bar.append(button('🗑️ حذف', () => { figure.remove(); URL.revokeObjectURL(url); }));
-  figure.append(img, bar);
-  $('#album').prepend(figure);
-  figure.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (isAdmin) bar.append(button('✏️ تعديل', () => edit(card)), button('🗑️ حذف', () => remove(card)));
+  figure.append(picture, bar);
+  return figure;
 }
 
-async function handle(event) {
-  const input = event.target;
-  for (const file of [...input.files]) {
-    $('#status').textContent = 'عم نغلّف ذكراكم… 🎁';
-    try {
-      const img = await createImageBitmap(file, { imageOrientation: 'from-image' });
-      const frame = $('input[name=frame]:checked').value;
-      const canvas = await makeCard(img, await takenAt(file), frame, $('#wish').value.trim() || nextSentence());
-      img.close();
-      addToAlbum(await new Promise(done => canvas.toBlob(done, 'image/jpeg', .92)));
-      $('#status').textContent = '';
-    } catch {
-      $('#status').textContent = 'ما قدرنا نفتح الصورة. جرّبوا صورة JPG أو PNG.';
+// Make the page match the wall: add new cards, redraw edited ones, drop deleted ones.
+let queue = Promise.resolve();
+function refresh() {
+  return queue = queue.then(async () => {
+    const cards = await list();
+    const ids = new Set(cards.map(c => c.id));
+    for (const [id, item] of shown) if (!ids.has(id)) { item.figure.remove(); shown.delete(id); }
+    let previous = null;
+    for (const card of cards) {
+      const sig = [card.text, card.path, isAdmin].join('|');
+      let item = shown.get(card.id);
+      if (!item || item.sig !== sig) {
+        try {
+          const figure = await draw(card);
+          item?.figure.remove();
+          item = { sig, figure };
+          shown.set(card.id, item);
+        } catch { if (!item) continue; }
+      }
+      const spot = previous ? previous.nextSibling : $('#album').firstChild;
+      if (item.figure !== spot) $('#album').insertBefore(item.figure, spot);
+      previous = item.figure;
     }
-  }
-  input.value = '';
+    $('#more').hidden = cards.length < limit || !online;
+  }).catch(() => { $('#status').textContent = 'تعذّر تحديث الصور، تأكدوا من الإنترنت.'; });
 }
-$('#camera').onchange = handle;
-$('#gallery').onchange = handle;
+$('#more').onclick = () => { limit += PAGE; refresh(); };
+if (online) setInterval(() => { if (!document.hidden) refresh(); }, 15000);
+
+/* ---------- one box, two modes ---------- */
+const MODES = {
+  memory: ['اكتبوا جملة للذكرى', 'اتركوها فارغة ونختار لكم'],
+  challenge: ['ما كان التحدي؟', 'اكتبوا التحدي اللي عملتوه']
+};
+function setMode(next) {
+  kind = next;
+  [$('#label').textContent, $('#wish').placeholder] = MODES[kind];
+  $('#status').textContent = '';
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === kind));
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setMode(b.dataset.kind));
+setMode(location.hash === '#challenge' ? 'challenge' : 'memory');
+
+// Ask for the challenge before the camera opens.
+for (const input of [$('#camera'), $('#gallery')]) {
+  input.onclick = e => {
+    if (kind === 'challenge' && !$('#wish').value.trim()) {
+      e.preventDefault();
+      $('#status').textContent = 'اكتبوا التحدي أولاً ✍️';
+      $('#wish').focus();
+    }
+  };
+  input.onchange = async () => {
+    const file = input.files[0];
+    if (!file) return;
+    $('#status').textContent = 'عم نغلّف صورتكم… 🎁';
+    try {
+      const row = {
+        kind, text: $('#wish').value.trim() || nextSentence(), frame: $('input[name=frame]:checked').value,
+        taken_at: (await takenAt(file)).toISOString()
+      };
+      const blob = await shrink(file);
+      if (online) check(await sb.from('cards').insert({ ...row, path: await upload(blob) }));
+      else local.unshift({ ...row, id: String(Date.now()), blob });
+      $('#wish').value = '';
+      await refresh();
+      $('#status').textContent = online ? 'وصلت صورتكم ✨' : 'الحائط المشترك غير موصول بعد، الصورة على جهازكم فقط.';
+      $('#album').firstElementChild?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch {
+      $('#status').textContent = 'ما قدرنا نرفع الصورة، جرّبوا مرة ثانية.';
+    }
+    input.value = '';
+  };
+}
+
+/* ---------- admin ---------- */
+function ask(dialog) {
+  dialog.returnValue = '';
+  dialog.showModal();
+  return new Promise(done => dialog.addEventListener('close', () => done(dialog.returnValue === 'ok'), { once: true }));
+}
+function setAdmin(value) {
+  isAdmin = value;
+  $('#admin').textContent = value ? 'خروج المشرف' : 'المشرف';
+  return refresh();
+}
+$('#admin').onclick = async () => {
+  if (!online) return alert('المشرف يعمل بعد ربط الحائط المشترك');
+  if (isAdmin) { await sb.auth.signOut(); return setAdmin(false); }
+  $('#pass').value = '';
+  if (!await ask($('#login'))) return;
+  const { error } = await sb.auth.signInWithPassword({ email: CONFIG.adminEmail, password: $('#pass').value });
+  $('#pass').value = '';
+  if (error) return alert('كلمة السر غير صحيحة');
+  setAdmin(true);
+};
+async function edit(card) {
+  $('#editText').value = card.text; $('#editPhoto').value = '';
+  if (!await ask($('#editor'))) return;
+  try {
+    const changes = { text: $('#editText').value.trim() };
+    const file = $('#editPhoto').files[0];
+    if (file) Object.assign(changes, { path: await upload(await shrink(file)), taken_at: (await takenAt(file)).toISOString() });
+    const rows = check(await sb.from('cards').update(changes).eq('id', card.id).select());
+    if (!rows.length) throw new Error('not admin');
+    if (file) await sb.storage.from('photos').remove([card.path]);
+    await refresh();
+  } catch { alert('ما قدرنا نحفظ التعديل'); }
+}
+async function remove(card) {
+  if (!confirm('حذف هذه الصورة نهائياً؟')) return;
+  try {
+    const rows = check(await sb.from('cards').delete().eq('id', card.id).select());
+    if (!rows.length) throw new Error('not admin');
+    check(await sb.storage.from('photos').remove([card.path]));
+    await refresh();
+  } catch { alert('ما قدرنا نحذف الصورة'); }
+}
+
+(async () => {
+  if (online && (await sb.auth.getSession()).data.session) await setAdmin(true);
+  else await refresh();
+})();
 
 /* ---------- falling snow ---------- */
 const snow = $('#snow'), sc = snow.getContext('2d');
@@ -236,19 +382,3 @@ addEventListener('resize', resize); resize();
   requestAnimationFrame(fall);
 })(0);
 
-/* ---------- sections appear while scrolling ---------- */
-const watcher = new IntersectionObserver(entries => entries.forEach(e => {
-  if (e.isIntersecting) { e.target.classList.remove('hidden'); watcher.unobserve(e.target); }
-}), { threshold: .15 });
-document.querySelectorAll('.reveal').forEach(el => { el.classList.add('hidden'); watcher.observe(el); });
-
-/* ---------- countdown to the new year ---------- */
-const newYear = new Date(2027, 0, 1);
-const ar = n => n.toLocaleString('ar-JO');
-function tick() {
-  let s = Math.floor((newYear - Date.now()) / 1000);
-  if (s <= 0) { $('#countdown').textContent = 'كل عام وأنتم بمحبة ✨'; return; }
-  const parts = [['يوم', Math.floor(s / 86400)], ['ساعة', Math.floor(s / 3600) % 24], ['دقيقة', Math.floor(s / 60) % 60], ['ثانية', s % 60]];
-  $('#countdown').innerHTML = parts.map(([name, n]) => `<div><b>${ar(n)}</b>${name}</div>`).join('');
-}
-tick(); setInterval(tick, 1000);
