@@ -75,3 +75,9 @@ h2{font:700 2rem "Aref Ruqaa",serif;color:#ffd98a;margin:0 0 12px}
 .filter button{padding:8px 18px;border-radius:99px;border:1px solid #ffd98a66;background:none;color:inherit;font:700 .95rem Tajawal,system-ui,sans-serif;cursor:pointer}
 .filter button[aria-pressed=true]{background:#ffd98a;color:#4a1220}
 #empty{margin-top:0}
+#controls[hidden],.filter[hidden]{display:none}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;font-weight:700}
+.switch input{position:static;opacity:1;appearance:none;flex:none;width:52px;height:30px;border-radius:99px;background:#0006;border:1px solid #ffd98a;cursor:pointer;
+  background-image:radial-gradient(circle,#fff 11px,transparent 12px);background-size:28px 28px;background-repeat:no-repeat;background-position:right center}
+.switch input:checked{background-color:#2e8b57;background-position:left center}
+.locked img{pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}

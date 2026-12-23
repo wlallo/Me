@@ -190,6 +190,7 @@ const online = Boolean(window.supabase && CONFIG.url && CONFIG.key);
 const sb = online ? supabase.createClient(CONFIG.url, CONFIG.key) : null;
 const PAGE = 12;
 let limit = PAGE, isAdmin = false, kind = 'memory', filter = 'all', local = [];
+const settings = { show_photos: true, allow_download: false };   // changed from Dev mode
 const shown = new Map();                                   // id -> { sig, figure }
 const check = ({ data, error }) => { if (error) throw error; return data; };
 const toJpeg = (canvas, q) => new Promise(done => canvas.toBlob(done, 'image/jpeg', q));
@@ -216,7 +217,21 @@ async function photoOf(card) {
   return res.blob();
 }
 
+async function loadSettings() {
+  if (!online) return;
+  const { data } = await sb.from('settings').select('show_photos, allow_download').maybeSingle();
+  if (data) Object.assign(settings, data);
+}
+
 async function list() {
+  await loadSettings();
+  const hidden = !settings.show_photos && !isAdmin;
+  $('#empty').textContent = hidden ? 'الصور مخفية حالياً 🤍' : 'أول صورة بتظهر هون ✨';
+  $('.filter').hidden = hidden;
+  $('#controls').hidden = !isAdmin;
+  $('#showPhotos').checked = settings.show_photos;
+  $('#allowDownload').checked = settings.allow_download;
+  if (hidden) return [];
   if (!online) return local.filter(c => filter === 'all' || c.kind === filter);
   let query = sb.from('cards').select('*');
   if (filter !== 'all') query = query.eq('kind', filter);
@@ -233,14 +248,21 @@ async function draw(card) {
   const img = await createImageBitmap(await photoOf(card));
   const canvas = await makeCard(img, new Date(card.taken_at), card.frame, card.text, card.kind === 'challenge');
   img.close();
-  const blob = await toJpeg(canvas, .9), url = URL.createObjectURL(blob);
+  const blob = await toJpeg(canvas, .9);
+  canvas.width = canvas.height = 0;                      // free memory (matters on iPhone)
+  const url = URL.createObjectURL(blob);
   const file = new File([blob], `lammatna-${card.id}.jpg`, { type: 'image/jpeg' });
   const figure = document.createElement('figure');
   const picture = Object.assign(new Image(), { src: url, alt: card.text });
   const bar = document.createElement('figcaption');
-  bar.append(button('⬇️ حفظ', () => Object.assign(document.createElement('a'), { href: url, download: file.name }).click()));
-  if (navigator.canShare?.({ files: [file] }))
-    bar.append(button('💌 مشاركة', () => navigator.share({ files: [file] }).catch(() => {})));
+  const canSave = settings.allow_download || isAdmin;
+  figure.classList.toggle('locked', !canSave);
+  picture.draggable = canSave;
+  if (canSave) {
+    bar.append(button('⬇️ حفظ', () => Object.assign(document.createElement('a'), { href: url, download: file.name }).click()));
+    if (navigator.canShare?.({ files: [file] }))
+      bar.append(button('💌 مشاركة', () => navigator.share({ files: [file] }).catch(() => {})));
+  }
   if (isAdmin) bar.append(button('✏️ تعديل', () => edit(card)), button('🗑️ حذف', () => remove(card)));
   figure.append(picture, bar);
   return figure;
@@ -255,7 +277,7 @@ function refresh() {
     for (const [id, item] of shown) if (!ids.has(id)) item.figure.remove();   // stays cached for the other filter
     let previous = null;
     for (const card of cards) {
-      const sig = [card.text, card.path, isAdmin].join('|');
+      const sig = [card.text, card.path, isAdmin, settings.allow_download].join('|');
       let item = shown.get(card.id);
       if (!item || item.sig !== sig) {
         try {
@@ -263,7 +285,10 @@ function refresh() {
           item?.figure.remove();
           item = { sig, figure };
           shown.set(card.id, item);
-        } catch { if (!item) continue; }
+        } catch {
+          $('#status').textContent = 'في صورة ما قدرنا نعرضها، رح نحاول مرة ثانية.';
+          if (!item) continue;
+        }
       }
       const spot = previous ? previous.nextSibling : $('#album').firstChild;
       if (item.figure !== spot) $('#album').insertBefore(item.figure, spot);
@@ -319,7 +344,7 @@ for (const input of [$('#camera'), $('#gallery')]) {
       $('#wish').value = '';
       if (filter !== 'all' && filter !== row.kind) setFilter(row.kind);
       await refresh();
-      $('#status').textContent = online ? 'وصلت صورتكم ✨' : 'الحائط المشترك غير موصول بعد، الصورة على جهازكم فقط.';
+      $('#status').textContent = online ? (settings.show_photos || isAdmin ? 'وصلت صورتكم ✨' : 'وصلت صورتكم ✨ بتظهر لما نفتح المعرض.') : 'الحائط المشترك غير موصول بعد، الصورة على جهازكم فقط.';
       $('#album').firstElementChild?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } catch {
       $('#status').textContent = 'ما قدرنا نرفع الصورة، جرّبوا مرة ثانية.';
@@ -329,6 +354,16 @@ for (const input of [$('#camera'), $('#gallery')]) {
 }
 
 /* ---------- admin ---------- */
+for (const [id, column] of [['#showPhotos', 'show_photos'], ['#allowDownload', 'allow_download']]) {
+  $(id).onchange = async e => {
+    try {
+      const rows = check(await sb.from('settings').update({ [column]: e.target.checked }).eq('id', 1).select());
+      if (!rows.length) throw new Error('not admin');
+    } catch { alert('ما قدرنا نحفظ الإعداد'); }
+    await refresh();
+  };
+}
+document.addEventListener('contextmenu', e => { if (e.target.closest('.locked')) e.preventDefault(); });
 function ask(dialog) {
   dialog.returnValue = '';
   dialog.showModal();
