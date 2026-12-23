@@ -71,3 +71,7 @@ dialog input[type=password],#editText{background:#fff8ea;color:#3b1a14}
 .lantern:last-child{animation-delay:-2s}
 @keyframes swing{from{transform:rotate(5deg)}to{transform:rotate(-5deg)}}
 h2{font:700 2rem "Aref Ruqaa",serif;color:#ffd98a;margin:0 0 12px}
+.filter{display:flex;justify-content:center;gap:8px;margin:0 0 20px}
+.filter button{padding:8px 18px;border-radius:99px;border:1px solid #ffd98a66;background:none;color:inherit;font:700 .95rem Tajawal,system-ui,sans-serif;cursor:pointer}
+.filter button[aria-pressed=true]{background:#ffd98a;color:#4a1220}
+#empty{margin-top:0}

@@ -189,7 +189,7 @@ async function makeCard(img, date, frame, wish, challenge) {
 const online = Boolean(window.supabase && CONFIG.url && CONFIG.key);
 const sb = online ? supabase.createClient(CONFIG.url, CONFIG.key) : null;
 const PAGE = 12;
-let limit = PAGE, isAdmin = false, kind = 'memory', local = [];
+let limit = PAGE, isAdmin = false, kind = 'memory', filter = 'all', local = [];
 const shown = new Map();                                   // id -> { sig, figure }
 const check = ({ data, error }) => { if (error) throw error; return data; };
 const toJpeg = (canvas, q) => new Promise(done => canvas.toBlob(done, 'image/jpeg', q));
@@ -217,8 +217,10 @@ async function photoOf(card) {
 }
 
 async function list() {
-  if (!online) return local;
-  return check(await sb.from('cards').select('*').order('created_at', { ascending: false }).limit(limit));
+  if (!online) return local.filter(c => filter === 'all' || c.kind === filter);
+  let query = sb.from('cards').select('*');
+  if (filter !== 'all') query = query.eq('kind', filter);
+  return check(await query.order('created_at', { ascending: false }).limit(limit));
 }
 
 function button(text, onClick) {
@@ -250,7 +252,7 @@ function refresh() {
   return queue = queue.then(async () => {
     const cards = await list();
     const ids = new Set(cards.map(c => c.id));
-    for (const [id, item] of shown) if (!ids.has(id)) { item.figure.remove(); shown.delete(id); }
+    for (const [id, item] of shown) if (!ids.has(id)) item.figure.remove();   // stays cached for the other filter
     let previous = null;
     for (const card of cards) {
       const sig = [card.text, card.path, isAdmin].join('|');
@@ -284,7 +286,13 @@ function setMode(next) {
   $('#status').textContent = '';
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === kind));
 }
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setMode(b.dataset.kind));
+function setFilter(next) {
+  filter = next; limit = PAGE;
+  document.querySelectorAll('.filter button').forEach(b => b.setAttribute('aria-pressed', b.dataset.show === filter));
+  refresh();
+}
+document.querySelectorAll('.filter button').forEach(b => b.onclick = () => setFilter(b.dataset.show));
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { setMode(b.dataset.kind); setFilter(kind); });
 setMode(location.hash === '#challenge' ? 'challenge' : 'memory');
 
 // Ask for the challenge before the camera opens.
@@ -309,6 +317,7 @@ for (const input of [$('#camera'), $('#gallery')]) {
       if (online) check(await sb.from('cards').insert({ ...row, path: await upload(blob) }));
       else local.unshift({ ...row, id: String(Date.now()), blob });
       $('#wish').value = '';
+      if (filter !== 'all' && filter !== row.kind) setFilter(row.kind);
       await refresh();
       $('#status').textContent = online ? 'وصلت صورتكم ✨' : 'الحائط المشترك غير موصول بعد، الصورة على جهازكم فقط.';
       $('#album').firstElementChild?.scrollIntoView({ behavior: 'smooth', block: 'center' });
