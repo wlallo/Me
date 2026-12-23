@@ -327,11 +327,11 @@ function ask(dialog) {
 }
 function setAdmin(value) {
   isAdmin = value;
-  $('#admin').textContent = value ? 'خروج المشرف' : 'المشرف';
+  $('#admin').textContent = value ? 'خروج Dev' : 'Dev';
   return refresh();
 }
 $('#admin').onclick = async () => {
-  if (!online) return alert('المشرف يعمل بعد ربط الحائط المشترك');
+  if (!online) return alert('Dev يعمل بعد ربط الحائط المشترك');
   if (isAdmin) { await sb.auth.signOut(); return setAdmin(false); }
   $('#pass').value = '';
   if (!await ask($('#login'))) return;
