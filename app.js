@@ -555,12 +555,32 @@ async function showMembers() {
       refresh();
     };
     const table = () => sb.from('members');
+    if (p.approved) who.append(button('✉️ أرسل إيميل', () => { location.href = welcomeMail(p); }));
     row.append(who, p.approved
       ? button('إلغاء الموافقة', () => confirm(`منع ${p.email} من الدخول؟`) && change(table().update({ approved: false }).eq('user_id', p.user_id)))
       : button('✅ موافقة', () => confirm(`السماح لـ ${p.email} برؤية كل الصور؟`) && change(table().update({ approved: true }).eq('user_id', p.user_id))));
     return row;
   }));
   if (!people.length) $('#members').textContent = 'لا يوجد طلبات بعد.';
+}
+
+// Opens a ready-written email in the admin's own mail app; the admin presses send.
+function welcomeMail(p) {
+  const body = [
+    `أهلاً ${p.name || 'فيكم'} 🤍`,
+    '',
+    'تمت الموافقة على دخولكم إلى صفحة لمّتنا، صفحة نجمع فيها ذكرياتنا وتحدياتنا.',
+    'شاركونا صورة من ذكرى حلوة أو من تحدي البطاقة.',
+    '',
+    `رابط الصفحة: ${location.origin + location.pathname}`,
+    'ادخلوا بنفس حساب Google هذا.',
+    '',
+    'الصور خاصة بأهل اللمّة، فرجاءً لا تنشروها خارجها.',
+    '',
+    'بمحبة،',
+    'لجنة شباب عمّان'
+  ].join('\r\n');
+  return `mailto:${encodeURIComponent(p.email).replace('%40', '@')}?subject=${encodeURIComponent('أهلاً فيكم في لمّتنا 🤍')}&body=${encodeURIComponent(body)}`;
 }
 
 /* ---------- admin ---------- */
