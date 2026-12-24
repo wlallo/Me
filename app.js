@@ -371,13 +371,10 @@ async function loadSettings() {
 async function list() {
   await loadSettings();
   const hidden = !settings.show_photos && !isAdmin;
-  $('#empty').textContent = hidden ? 'الصور مخفية حالياً 🤍' : 'أول صورة بتظهر هون ✨';
-  $('.filter').hidden = hidden;
+  $('#empty').textContent = hidden ? 'صوركم بتظهر هون، وصور الباقين مخفية حالياً 🤍' : 'أول صورة بتظهر هون ✨';
   $('#controls').hidden = !isAdmin;
   $('#showPhotos').checked = settings.show_photos;
   $('#allowDownload').checked = settings.allow_download;
-  $('#count').hidden = hidden;
-  if (hidden) return [];
   if (!online) {
     const mine = local.filter(c => filter === 'all' || c.kind === filter);
     showCount(mine.length);
@@ -392,7 +389,8 @@ async function list() {
 }
 
 function showCount(n) {
-  $('#count').textContent = `📸 عدد الصور: ${n}`;
+  $('#count').hidden = false;
+  $('#count').textContent = `📸 ${!settings.show_photos && !isAdmin ? 'عدد صوركم' : 'عدد الصور'}: ${n}`;
 }
 
 function button(text, onClick) {
@@ -502,7 +500,7 @@ for (const input of [$('#camera'), $('#gallery')]) {
       $('#wish').value = '';
       if (filter !== 'all' && filter !== row.kind) setFilter(row.kind);
       await refresh();
-      $('#status').textContent = online ? (settings.show_photos || isAdmin ? 'وصلت صورتكم ✨' : 'وصلت صورتكم ✨ بتظهر لما نفتح المعرض.') : 'الحائط المشترك غير موصول بعد، الصورة على جهازكم فقط.';
+      $('#status').textContent = online ? (settings.show_photos || isAdmin ? 'وصلت صورتكم ✨' : 'وصلت صورتكم ✨ صور الباقين بتظهر لما نفتح المعرض.') : 'الحائط المشترك غير موصول بعد، الصورة على جهازكم فقط.';
       $('#album').firstElementChild?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } catch {
       $('#status').textContent = 'ما قدرنا نرفع الصورة، جرّبوا مرة ثانية.';
