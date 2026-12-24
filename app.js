@@ -376,11 +376,23 @@ async function list() {
   $('#controls').hidden = !isAdmin;
   $('#showPhotos').checked = settings.show_photos;
   $('#allowDownload').checked = settings.allow_download;
+  $('#count').hidden = hidden;
   if (hidden) return [];
-  if (!online) return local.filter(c => filter === 'all' || c.kind === filter);
-  let query = sb.from('cards').select('*');
+  if (!online) {
+    const mine = local.filter(c => filter === 'all' || c.kind === filter);
+    showCount(mine.length);
+    return mine;
+  }
+  let query = sb.from('cards').select('*', { count: 'exact' });   // count = all pictures, not just this page
   if (filter !== 'all') query = query.eq('kind', filter);
-  return check(await query.order('created_at', { ascending: false }).limit(limit));
+  const result = await query.order('created_at', { ascending: false }).limit(limit);
+  const cards = check(result);
+  showCount(result.count ?? cards.length);
+  return cards;
+}
+
+function showCount(n) {
+  $('#count').textContent = `📸 عدد الصور: ${n}`;
 }
 
 function button(text, onClick) {
