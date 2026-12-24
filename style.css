@@ -81,3 +81,8 @@ h2{font:700 2rem "Aref Ruqaa",serif;color:#ffd98a;margin:0 0 12px}
   background-image:radial-gradient(circle,#fff 11px,transparent 12px);background-size:28px 28px;background-repeat:no-repeat;background-position:right center}
 .switch input:checked{background-color:#2e8b57;background-position:left center}
 .locked img{pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#gate[hidden],#app[hidden],#people[hidden],#gate .btn[hidden]{display:none}
+#members{list-style:none;padding:0;margin:0}
+#members li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #ffd98a33;text-align:start}
+#members li div{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+#members .btn{flex:none;padding:8px 14px;font-size:.9rem}

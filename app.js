@@ -359,9 +359,7 @@ async function upload(blob) {
 
 async function photoOf(card) {
   if (card.blob) return card.blob;
-  const res = await fetch(sb.storage.from('photos').getPublicUrl(card.path).data.publicUrl);
-  if (!res.ok) throw new Error('photo');
-  return res.blob();
+  return check(await sb.storage.from('photos').download(card.path));
 }
 
 async function loadSettings() {
@@ -419,6 +417,7 @@ async function draw(card) {
 let queue = Promise.resolve();
 function refresh() {
   return queue = queue.then(async () => {
+    if (!await gate()) return;
     const cards = await list();
     const ids = new Set(cards.map(c => c.id));
     for (const [id, item] of shown) if (!ids.has(id)) item.figure.remove();   // stays cached for the other filter
@@ -500,6 +499,58 @@ for (const input of [$('#camera'), $('#gallery')]) {
   };
 }
 
+/* ---------- who may come in ---------- */
+function wipe() {                                          // remove every photo from the page
+  $('#album').replaceChildren();
+  shown.clear();
+}
+// Returns true only for the admin and approved people. The database enforces the same rule.
+async function gate() {
+  if (!online) return true;
+  const user = (await sb.auth.getSession()).data.session?.user;
+  isAdmin = Boolean(user) && check(await sb.rpc('is_admin'));
+  let approved = isAdmin;
+  if (user && !approved) approved = check(await sb.rpc('request_access'));
+  $('#app').hidden = !approved;
+  $('#gate').hidden = approved;
+  $('#admin').textContent = isAdmin ? 'خروج Dev' : 'Dev';
+  $('#controls').hidden = $('#people').hidden = !isAdmin;
+  if (!approved) {
+    wipe();
+    $('#google').hidden = Boolean(user);
+    $('#signout').hidden = !user;
+    $('#gateText').textContent = user
+      ? `وصل طلبكم (${user.email}). انتظروا الموافقة، وبتفتح الصفحة لحالها.`
+      : 'سجّلوا الدخول ليوصلنا طلبكم.';
+  }
+  if (isAdmin) await showMembers();
+  return approved;
+}
+$('#google').onclick = () => sb.auth.signInWithOAuth({
+  provider: 'google',
+  options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } }
+});
+$('#signout').onclick = async () => { await sb.auth.signOut(); wipe(); refresh(); };
+
+async function showMembers() {
+  const people = check(await sb.from('members').select('*').order('approved').order('created_at', { ascending: false }));
+  $('#members').replaceChildren(...people.map(p => {
+    const row = document.createElement('li'), who = document.createElement('div');
+    who.append(Object.assign(document.createElement('strong'), { textContent: p.name || '—' }),
+      Object.assign(document.createElement('span'), { textContent: p.email, dir: 'ltr' }));
+    const change = async (query) => {
+      try { if (!check(await query.select()).length) throw new Error(); } catch { alert('ما قدرنا نحفظ'); }
+      refresh();
+    };
+    const table = () => sb.from('members');
+    row.append(who, p.approved
+      ? button('إلغاء الموافقة', () => confirm(`منع ${p.email} من الدخول؟`) && change(table().update({ approved: false }).eq('user_id', p.user_id)))
+      : button('✅ موافقة', () => confirm(`السماح لـ ${p.email} برؤية كل الصور؟`) && change(table().update({ approved: true }).eq('user_id', p.user_id))));
+    return row;
+  }));
+  if (!people.length) $('#members').textContent = 'لا يوجد طلبات بعد.';
+}
+
 /* ---------- admin ---------- */
 for (const [id, column] of [['#showPhotos', 'show_photos'], ['#allowDownload', 'allow_download']]) {
   $(id).onchange = async e => {
@@ -516,20 +567,15 @@ function ask(dialog) {
   dialog.showModal();
   return new Promise(done => dialog.addEventListener('close', () => done(dialog.returnValue === 'ok'), { once: true }));
 }
-function setAdmin(value) {
-  isAdmin = value;
-  $('#admin').textContent = value ? 'خروج Dev' : 'Dev';
-  return refresh();
-}
 $('#admin').onclick = async () => {
   if (!online) return alert('Dev يعمل بعد ربط الحائط المشترك');
-  if (isAdmin) { await sb.auth.signOut(); return setAdmin(false); }
+  if (isAdmin) { await sb.auth.signOut(); wipe(); return refresh(); }
   $('#pass').value = '';
   if (!await ask($('#login'))) return;
   const { error } = await sb.auth.signInWithPassword({ email: CONFIG.adminEmail, password: $('#pass').value });
   $('#pass').value = '';
   if (error) return alert('كلمة السر غير صحيحة');
-  setAdmin(true);
+  refresh();
 };
 async function edit(card) {
   $('#editText').value = card.text; $('#editPhoto').value = '';
@@ -554,10 +600,8 @@ async function remove(card) {
   } catch { alert('ما قدرنا نحذف الصورة'); }
 }
 
-(async () => {
-  if (online && (await sb.auth.getSession()).data.session) await setAdmin(true);
-  else await refresh();
-})();
+refresh();
+
 
 /* ---------- falling snow ---------- */
 const snow = $('#snow'), sc = snow.getContext('2d');

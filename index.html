@@ -20,6 +20,14 @@
 </header>
 
 <main>
+  <section id="gate" class="panel" hidden>
+    <h2>للعائلة والأحباب فقط 🤍</h2>
+    <p id="gateText"></p>
+    <button id="google" class="btn primary" type="button">الدخول بحساب Google</button>
+    <button id="signout" class="btn" type="button">خروج</button>
+  </section>
+
+  <div id="app">
   <section class="panel">
     <div class="tabs" role="group" aria-label="نوع المشاركة">
       <button type="button" data-kind="memory" aria-pressed="true">📸 ذكرى</button>
@@ -48,12 +56,17 @@
       </label>
     </div>
     <p id="status" role="status"></p>
-    <p class="note">صورتكم تظهر لكل من يفتح الصفحة.</p>
+    <p class="note">صورتكم تظهر فقط لمن تمت الموافقة عليهم.</p>
   </section>
 
   <section id="controls" class="panel" hidden>
     <label class="switch">إظهار الصور للزوار<input id="showPhotos" type="checkbox" role="switch"></label>
     <label class="switch">السماح بتحميل الصور<input id="allowDownload" type="checkbox" role="switch"></label>
+  </section>
+
+  <section id="people" class="panel" hidden>
+    <h2>طلبات الدخول</h2>
+    <ul id="members"></ul>
   </section>
 
   <nav class="filter" aria-label="عرض الصور">
@@ -65,6 +78,7 @@
   <section id="album" aria-label="حائط الذكريات" aria-live="polite"></section>
   <p id="empty">أول صورة بتظهر هون ✨</p>
   <button id="more" class="btn" type="button" hidden>المزيد</button>
+  </div>
 </main>
 
 <footer>
