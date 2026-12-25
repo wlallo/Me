@@ -330,7 +330,7 @@ const online = Boolean(window.supabase && CONFIG.url && CONFIG.key);
 const sb = online ? supabase.createClient(CONFIG.url, CONFIG.key) : null;
 const PAGE = 12;
 let limit = PAGE, isAdmin = false, kind = 'memory', filter = 'all', local = [];
-const settings = { show_photos: true, allow_download: false };   // changed from Dev mode
+const settings = { show_photos: true, allow_download: false, open_access: false };   // changed from Dev mode
 const shown = new Map();                                   // id -> { sig, figure }
 const check = ({ data, error }) => { if (error) throw error; return data; };
 const toJpeg = (canvas, q) => new Promise(done => canvas.toBlob(done, 'image/jpeg', q));
@@ -364,17 +364,17 @@ async function photoOf(card) {
 
 async function loadSettings() {
   if (!online) return;
-  const { data } = await sb.from('settings').select('show_photos, allow_download').maybeSingle();
+  const { data } = await sb.from('settings').select('*').maybeSingle();
   if (data) Object.assign(settings, data);
 }
 
 async function list() {
-  await loadSettings();
   const hidden = !settings.show_photos && !isAdmin;
   $('#empty').textContent = hidden ? 'صوركم بتظهر هون، وصور الباقين مخفية حالياً 🤍' : 'أول صورة بتظهر هون ✨';
   $('#controls').hidden = !isAdmin;
   $('#showPhotos').checked = settings.show_photos;
   $('#allowDownload').checked = settings.allow_download;
+  $('#openAccess').checked = settings.open_access;
   if (!online) {
     const mine = local.filter(c => filter === 'all' || c.kind === filter);
     showCount(mine.length);
@@ -517,11 +517,15 @@ function wipe() {                                          // remove every photo
 // Returns true only for the admin and approved people. The database enforces the same rule.
 async function gate() {
   if (!online) return true;
+  await loadSettings();
   const user = (await sb.auth.getSession()).data.session?.user;
   isAdmin = Boolean(user) && check(await sb.rpc('is_admin'));
-  let approved = isAdmin;
+  let approved = isAdmin || settings.open_access;     // open: no sign-in needed
   if (user && !approved) approved = check(await sb.rpc('request_access'));
   $('#app').hidden = !approved;
+  $('#audience').textContent = settings.open_access
+    ? 'الصفحة مفتوحة حالياً، وصورتكم يراها كل من معه الرابط.'
+    : 'صورتكم تظهر فقط لمن تمت الموافقة عليهم.';
   $('#gate').hidden = approved;
   $('#admin').textContent = isAdmin ? 'خروج Dev' : 'Dev';
   $('#controls').hidden = $('#people').hidden = !isAdmin;
@@ -582,8 +586,13 @@ function welcomeMail(p) {
 }
 
 /* ---------- admin ---------- */
-for (const [id, column] of [['#showPhotos', 'show_photos'], ['#allowDownload', 'allow_download']]) {
+for (const [id, column] of [['#showPhotos', 'show_photos'], ['#allowDownload', 'allow_download'], ['#openAccess', 'open_access']]) {
   $(id).onchange = async e => {
+    if (column === 'open_access' && e.target.checked &&
+        !confirm('فتح الصفحة للجميع؟ أي شخص معه الرابط بيقدر يشوف كل الصور (إذا كانت ظاهرة) ويرفع صور.')) {
+      e.target.checked = false;
+      return;
+    }
     try {
       const rows = check(await sb.from('settings').update({ [column]: e.target.checked }).eq('id', 1).select());
       if (!rows.length) throw new Error('not admin');
