@@ -335,13 +335,26 @@ const shown = new Map();                                   // id -> { sig, figur
 const check = ({ data, error }) => { if (error) throw error; return data; };
 const toJpeg = (canvas, q) => new Promise(done => canvas.toBlob(done, 'image/jpeg', q));
 
+// Open a picture with a normal <img>. Safari can silently draw nothing from createImageBitmap.
+// It also turns the picture the right way up by itself.
+function load(blob) {
+  return new Promise((done, fail) => {
+    const img = new Image(), url = URL.createObjectURL(blob);
+    img.onload = () => { img.close = () => URL.revokeObjectURL(url); done(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); fail(new Error('bad picture')); };
+    img.src = url;
+  });
+}
+
 async function shrink(file) {
-  const img = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const img = await load(file);
   const s = Math.min(1, 1200 / Math.max(img.width, img.height));
   const canvas = Object.assign(document.createElement('canvas'), { width: img.width * s, height: img.height * s });
   canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
   img.close();
-  return toJpeg(canvas, .78);
+  const blob = await toJpeg(canvas, .78);
+  canvas.width = canvas.height = 0;                      // free memory (matters on iPhone)
+  return blob;
 }
 
 // Sentences already on the wall (empty if the wall is hidden from this visitor).
@@ -368,6 +381,10 @@ async function loadSettings() {
   if (data) Object.assign(settings, data);
 }
 
+// Pictures taken on this phone since the page was opened. Without sign-in the database
+// cannot tell who is who, so this is how a visitor still sees their own while hidden.
+const taken = [];
+
 async function list() {
   const hidden = !settings.show_photos && !isAdmin;
   $('#empty').textContent = hidden ? 'صوركم بتظهر هون، وصور الباقين مخفية حالياً 🤍' : 'أول صورة بتظهر هون ✨';
@@ -384,8 +401,9 @@ async function list() {
   if (filter !== 'all') query = query.eq('kind', filter);
   const result = await query.order('created_at', { ascending: false }).limit(limit);
   const cards = check(result);
-  showCount(result.count ?? cards.length);
-  return cards;
+  const own = hidden ? taken.filter(c => (filter === 'all' || c.kind === filter) && !cards.some(d => d.path === c.path)) : [];
+  showCount((result.count ?? cards.length) + own.length);
+  return [...own, ...cards];
 }
 
 function showCount(n) {
@@ -400,7 +418,7 @@ function button(text, onClick) {
 }
 
 async function draw(card) {
-  const img = await createImageBitmap(await photoOf(card));
+  const img = await load(await photoOf(card));
   const canvas = await makeCard(img, new Date(card.taken_at), card.frame, card.text, card.kind === 'challenge');
   img.close();
   const blob = await toJpeg(canvas, .9);
@@ -495,7 +513,11 @@ for (const input of [$('#camera'), $('#gallery')]) {
         taken_at: (await takenAt(file)).toISOString()
       };
       const blob = await shrink(file);
-      if (online) check(await sb.from('cards').insert({ ...row, path: await upload(blob) }));
+      if (online) {
+        const path = await upload(blob);
+        check(await sb.from('cards').insert({ ...row, path }));
+        taken.unshift({ ...row, path, id: `mine-${path}`, blob });
+      }
       else local.unshift({ ...row, id: String(Date.now()), blob });
       $('#wish').value = '';
       if (filter !== 'all' && filter !== row.kind) setFilter(row.kind);
