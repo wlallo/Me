@@ -18,7 +18,10 @@ const circle = (c, x, y, r, fill) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.
 
 // Draw the photo to fill the rectangle (only very extreme shapes get cropped).
 function photo(c, img, x, y, w, h) {
-  const s = Math.max(w / img.width, h / img.height), sw = w / s, sh = h / s;
+  const s = Math.max(w / img.width, h / img.height);
+  // Never ask for more than the picture has: rounding can give 900.0000000000001 of 900,
+  // and Safari then draws nothing at all.
+  const sw = Math.min(img.width, w / s), sh = Math.min(img.height, h / s);
   c.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
 }
 function box(c, x, y, w, h, color, width) { c.strokeStyle = color; c.lineWidth = width; c.strokeRect(x, y, w, h); }
