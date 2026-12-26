@@ -333,7 +333,7 @@ const online = Boolean(window.supabase && CONFIG.url && CONFIG.key);
 const sb = online ? supabase.createClient(CONFIG.url, CONFIG.key) : null;
 const PAGE = 12;
 let limit = PAGE, isAdmin = false, kind = 'memory', filter = 'all', local = [];
-const settings = { show_photos: true, allow_download: false, open_access: false };   // changed from Dev mode
+const settings = { show_photos: true, allow_download: false, open_access: false, view_only: false };   // changed from Dev mode
 const shown = new Map();                                   // id -> { sig, figure }
 const check = ({ data, error }) => { if (error) throw error; return data; };
 const toJpeg = (canvas, q) => new Promise(done => canvas.toBlob(done, 'image/jpeg', q));
@@ -395,6 +395,9 @@ async function list() {
   $('#showPhotos').checked = settings.show_photos;
   $('#allowDownload').checked = settings.allow_download;
   $('#openAccess').checked = settings.open_access;
+  $('#viewOnly').checked = settings.view_only;
+  $('#upload').hidden = settings.view_only;              // the database refuses new pictures too
+  $('#viewNote').hidden = !settings.view_only;
   if (!online) {
     const mine = local.filter(c => filter === 'all' || c.kind === filter);
     showCount(mine.length);
@@ -611,7 +614,7 @@ function welcomeMail(p) {
 }
 
 /* ---------- admin ---------- */
-for (const [id, column] of [['#showPhotos', 'show_photos'], ['#allowDownload', 'allow_download'], ['#openAccess', 'open_access']]) {
+for (const [id, column] of [['#showPhotos', 'show_photos'], ['#allowDownload', 'allow_download'], ['#openAccess', 'open_access'], ['#viewOnly', 'view_only']]) {
   $(id).onchange = async e => {
     if (column === 'open_access' && e.target.checked &&
         !confirm('فتح الصفحة للجميع؟ أي شخص معه الرابط بيقدر يشوف كل الصور (إذا كانت ظاهرة) ويرفع صور.')) {

@@ -28,7 +28,7 @@
   </section>
 
   <div id="app">
-  <section class="panel">
+  <section id="upload" class="panel">
     <div class="tabs" role="group" aria-label="نوع المشاركة">
       <button type="button" data-kind="memory" aria-pressed="true">📸 ذكرى</button>
       <button type="button" data-kind="challenge" aria-pressed="false">🎯 تحدي</button>
@@ -59,7 +59,10 @@
     <p class="note" id="audience">صورتكم تظهر فقط لمن تمت الموافقة عليهم.</p>
   </section>
 
+  <p id="viewNote" style="text-align:center" hidden>التصوير متوقف حالياً، استمتعوا بالمشاهدة 🤍</p>
+
   <section id="controls" class="panel" hidden>
+    <label class="switch">وضع المشاهدة فقط (إيقاف التصوير)<input id="viewOnly" type="checkbox" role="switch"></label>
     <label class="switch">فتح الصفحة للجميع بدون تسجيل دخول<input id="openAccess" type="checkbox" role="switch"></label>
     <label class="switch">إظهار الصور للزوار<input id="showPhotos" type="checkbox" role="switch"></label>
     <label class="switch">السماح بتحميل الصور<input id="allowDownload" type="checkbox" role="switch"></label>
